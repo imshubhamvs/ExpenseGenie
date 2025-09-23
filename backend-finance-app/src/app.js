@@ -11,7 +11,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Routes
+app.use(cors({
+  origin: 'https://expensegenie-10.onrender.com', // your frontend URL
+  methods: ['GET', 'POST', 'PUT', 'DELETE'], // methods you want to allow
+  credentials: true, // if you want to allow cookies/auth headers
+}));// Routes
+
 app.use("/api/auth", authRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/transactions", transactionRoutes);
