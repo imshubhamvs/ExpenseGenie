@@ -15,7 +15,6 @@ const UploadBill = () => {
     }
   };
 
-
   const handleUpload = async () => {
     if (!file) return alert("Please select a bill image first!");
 
@@ -34,87 +33,104 @@ const UploadBill = () => {
 
       const data = await response.json();
       setBill(data || null);
-      if(!data.items || data.items.length === 0) {
-        alert("No items found in the bill. Please check the image quality or try a different bill.");
+      if (!data.items || data.items.length === 0) {
+        alert(
+          "No items found in the bill. Please check the image quality or try a different bill."
+        );
       }
     } catch (err) {
       console.error(err);
       alert("Failed to process bill");
+      setBill(null); // reset bill on failure
     } finally {
       setLoading(false);
     }
   };
 
   const handleItemChange = (index, field, value) => {
+    if (!bill || !bill.items) return;
     const updatedItems = [...bill.items];
     updatedItems[index][field] = value;
     setBill({ ...bill, items: updatedItems });
   };
-  const saveAsOneTransaction = async () => {
-  if (!bill) return;
 
-  try {
+  const saveAsOneTransaction = async () => {
+    if (!bill) return;
+
+    try {
       const token = localStorage.getItem("token");
-    const response = await fetch(`${process.env.REACT_APP_SERVER_URL}/api/transactions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json",Authorization: `Bearer ${token}`  },
-      body: JSON.stringify({
+      const response = await fetch(
+        `${process.env.REACT_APP_SERVER_URL}/api/transactions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            type: "expense",
+            counterparty: bill.store,
+            amount: bill.total,
+            category: "Bills",
+            description: `Bill No ${bill.bill_no}`,
+            transaction_date: bill.date,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      if (response.ok) {
+        alert("✅ Bill saved as one transaction!");
+      } else {
+        alert(`❌ Error: ${data.message}`);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Server error while saving transaction.");
+    }
+  };
+
+  const saveAsSeparateTransactions = async () => {
+    if (!bill || !bill.items) return;
+
+    const transactions = bill.items
+      .filter((item) => item.total_price > 0)
+      .map((item) => ({
         type: "expense",
         counterparty: bill.store,
-        amount: bill.total,
-        category: "Bills",
-        description: `Bill No ${bill.bill_no}`,
+        amount: item.total_price,
+        category: "Bills", // Or map categories dynamically
+        description: item.name,
         transaction_date: bill.date,
-      }),
-    });
+      }));
 
-    const data = await response.json();
-    if (response.ok) {
-      alert("✅ Bill saved as one transaction!");
-    } else {
-      alert(`❌ Error: ${data.message}`);
-    }
-  } catch (err) {
-    console.error(err);
-    alert("Server error while saving transaction.");
-  }
-};
-const saveAsSeparateTransactions = async () => {
-  if (!bill || !bill.items) return;
-
-  const transactions = bill.items
-    .filter((item) => item.total_price > 0)
-    .map((item) => ({
-      type: "expense",
-      counterparty: bill.store,
-      amount: item.total_price,
-      category: "Bills", // Or map categories dynamically
-      description: item.name,
-      transaction_date: bill.date,
-    }));
-
-  try {
+    try {
       const token = localStorage.getItem("token");
 
-    const response = await fetch(`${process.env.REACT_APP_SERVER_URL}/api/transactions/add-multiple`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json",Authorization: `Bearer ${token}`  },
-   
-      body: JSON.stringify({ transactions }),
-    });
+      const response = await fetch(
+        `${process.env.REACT_APP_SERVER_URL}/api/transactions/add-multiple`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
 
-    const data = await response.json();
-    if (response.ok) {
-      alert("✅ Saved all items as separate transactions!");
-    } else {
-      alert(`❌ Error: ${data.message}`);
+          body: JSON.stringify({ transactions }),
+        }
+      );
+
+      const data = await response.json();
+      if (response.ok) {
+        alert("✅ Saved all items as separate transactions!");
+      } else {
+        alert(`❌ Error: ${data.message}`);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Server error while saving multiple transactions.");
     }
-  } catch (err) {
-    console.error(err);
-    alert("Server error while saving multiple transactions.");
-  }
-};
-
+  };
 
   return (
     <div className="upload-container">
@@ -151,9 +167,15 @@ const saveAsSeparateTransactions = async () => {
         <div className="bill-container">
           {/* Bill Header */}
           <div className="bill-header">
-            <p><strong>Store:</strong> {bill.store}</p>
-            <p><strong>Bill No:</strong> {bill.bill_no}</p>
-            <p><strong>Date:</strong> {bill.date}</p>
+            <p>
+              <strong>Store:</strong> {bill.store}
+            </p>
+            <p>
+              <strong>Bill No:</strong> {bill.bill_no}
+            </p>
+            <p>
+              <strong>Date:</strong> {bill.date}
+            </p>
           </div>
 
           {/* Items Table */}
@@ -168,74 +190,86 @@ const saveAsSeparateTransactions = async () => {
                 </tr>
               </thead>
               <tbody>
-                {bill.items.map((item, index) => (
-                  <tr key={index}>
-                    <td>
-                      <input
-                        type="text"
-                        value={item.name}
-                        onChange={(e) =>
-                          handleItemChange(index, "name", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          handleItemChange(index, "quantity", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        value={item.unit_price}
-                        onChange={(e) =>
-                          handleItemChange(index, "unit_price", e.target.value)
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        value={item.total_price}
-                        onChange={(e) =>
-                          handleItemChange(index, "total_price", e.target.value)
-                        }
-                      />
+                {bill.items && bill.items.length > 0 ? (
+                  bill.items.map((item, index) => (
+                    <tr key={index}>
+                      <td>
+                        <input
+                          type="text"
+                          value={item.name}
+                          onChange={(e) =>
+                            handleItemChange(index, "name", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          value={item.quantity}
+                          onChange={(e) =>
+                            handleItemChange(index, "quantity", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          value={item.unit_price}
+                          onChange={(e) =>
+                            handleItemChange(index, "unit_price", e.target.value)
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          value={item.total_price}
+                          onChange={(e) =>
+                            handleItemChange(index, "total_price", e.target.value)
+                          }
+                        />
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="4" style={{ textAlign: "center" }}>
+                      No items found.
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Bill Footer */}
           <div className="bill-footer">
-            <p><strong>Total:</strong> {bill.total}</p>
+            <p>
+              <strong>Total:</strong> {bill.total}
+            </p>
           </div>
 
-          {/* Save Button */}
-{/* Save Buttons */}
-<div className="save-buttons">
-  <button
-    onClick={saveAsOneTransaction}
-    className="btn btn-success"
-  >
-    Save as One Transaction
-  </button>
+          {/* Save Buttons */}
+          <div className="save-buttons">
+            <button onClick={saveAsOneTransaction} className="btn btn-success">
+              Save as One Transaction
+            </button>
 
-  <button
-    onClick={saveAsSeparateTransactions}
-    className="btn btn-secondary"
-  >
-    Save Each Item Separately
-  </button>
-</div>
-
+            <button
+              onClick={saveAsSeparateTransactions}
+              className="btn btn-secondary"
+            >
+              Save Each Item Separately
+            </button>
+          </div>
         </div>
+      )}
+
+      {/* Optionally handle case when bill is null and not loading */}
+      {!loading && !bill && (
+        <p style={{ marginTop: "1rem", textAlign: "center", color: "#666" }}>
+          Please upload a bill image to extract data.
+        </p>
       )}
     </div>
   );
