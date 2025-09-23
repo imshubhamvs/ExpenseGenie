@@ -52,7 +52,7 @@ const HomePage = ({ setCurrentPage }) => {
       </div>
 
       {/* Section 3: Quick Actions */}
-      <div className="services-section">
+      {/* <div className="services-section">
         <h2>Quick Actions</h2>
         <div className="services-grid">
           <button className="service-button" onClick={() => setCurrentPage('transactions')}>
@@ -68,7 +68,7 @@ const HomePage = ({ setCurrentPage }) => {
             <span>Analyze Spending</span>
           </button>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 };
