@@ -5,7 +5,7 @@ import fs from "fs";
 import path from "path";
 import { parseBillOCR } from "../controllers/ocrController.js";
 import dotenv from "dotenv";
-
+import FormData from "form-data";
 dotenv.config();
 const router = express.Router();
 
@@ -32,68 +32,38 @@ const upload = multer({ storage });
 
 // Upload bill and extract text
 
+ // add this import
+
 router.post("/upload-bill", upload.single("bill"), async (req, res) => {
   try {
-    const filePath = path.resolve(req.file.path); // absolute path in ocr_server/uploads
+    const filePath = path.resolve(req.file.path); // absolute path to the uploaded file
+    
     console.log("Stored file at:", filePath);
 
-    // Call OCR server with absolute path (Python server reads this path)
-    const response = await axios.get(process.env.OCR_SERVICE_URL, {
-      params: { image_path: filePath },
+    // Prepare multipart/form-data to send file to Python OCR server
+    const form = new FormData();
+    form.append("file", fs.createReadStream(filePath), req.file.originalname);
+
+    // Call Python OCR server (POST /ocr) with the file stream
+    const response = await axios.post(process.env.OCR_SERVICE_URL, form, {
+      headers: form.getHeaders(),
+      maxContentLength: Infinity,
+      maxBodyLength: Infinity,
     });
 
-    // Delete file after OCR done
+    // Delete the uploaded file after sending to OCR server
     fs.unlinkSync(filePath);
 
-    // console.log("OCR Response:", response.data.lines);
-
+    // Parsed OCR lines from Python server
     const ocrLines = response.data.lines;
-    // console.log("OCR Lines:", ocrLines);
-    let ocrLines2 = `---- Grouped OCR Output (Line-by-Line) ----
-VANILLA SPIRIT ZONE
-tavarekere main road, Tavare kere
-Bengaluru-29
-PH:08041704040
-Bill No : 49469
-04-05-2020 13:30:28
-C-Name : VS
-S1 |Particular
-Rate Qty Amt
-1 100 Pipers 1ltr 2719.00 6 16314.00
-2 B1k and white 750 2040.00 1 2040.00
-3 Vat 69 Blend 750
-1856.00 1 1856.00
-4 Blenders Pride 375 735.00 2 1470.00
-5 RV Plain 750 672.00 2 1344.00
-6 SMV plain 750
-1462.00 4 5848.00
-7 Budweiser 650 170.00 12 2040.00
-8 Budweiser 500 140.00 24 3360.00
-9 Brz Jamaican Psn 27 115.00 6 690.00
-5
-10 Bud Magnum 500 160.00 24 3840.00
-11 Yellow Tail Merlot 1599.00 1 1599.00
-750
-12 Absolute Citron 75 2925.00 12925.00
-0
-13 Jim Beam white 750 1 2600.00
-2600.00
-14 Brz- CRANBERRY 275 115.00 6 690.00
-15 Bc + Cranberry 275
-80.00 30 2400.00
-16 Absolut Ras 750
-2925.00 12925.00
-17 KF Storm 650 150.00
-6 900.00
-Items:17 Qty:128
-Total: 52841.00
-refa`;
 
-    // 3. Parse with Groq AI
+    // Call your parseBillOCR controller with OCR lines
     const structured = await parseBillOCR(ocrLines);
-    console.log("Structured Bill:", structured);
-    if(!structured || structured.error) {
-      return res.status(500).json(structured.raw ? { error: structured.error, raw: structured.raw } : { error: "OCR parse failed" });
+
+    if (!structured || structured.error) {
+      return res.status(500).json(
+        structured.raw ? { error: structured.error, raw: structured.raw } : { error: "OCR parse failed" }
+      );
     }
     res.json(structured.raw ? { error: structured.error, raw: structured.raw } : structured);
   } catch (err) {
