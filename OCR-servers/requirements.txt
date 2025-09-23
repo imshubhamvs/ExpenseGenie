@@ -7,5 +7,4 @@ paddlepaddle==3.2.0    # PaddlePaddle for deep learning
 paddleocr==3.2.0      # PaddleOCR for text recognition
 
 # Optional
-numpy==1.23.4           # For numerical operations (used in grouping OCR results)
-python-dotenv==0.20.0   # For environment variable support (.env file)
+numpy==1.26.4           # For numerical operations (used in grouping OCR results)
