@@ -4,7 +4,9 @@ import axios from "axios";
 import fs from "fs";
 import path from "path";
 import { parseBillOCR } from "../controllers/ocrController.js";
+import dotenv from "dotenv";
 
+dotenv.config();
 const router = express.Router();
 
 const uploadFolder = path.join(process.cwd(), "../OCR-servers");
@@ -36,7 +38,7 @@ router.post("/upload-bill", upload.single("bill"), async (req, res) => {
     console.log("Stored file at:", filePath);
 
     // Call OCR server with absolute path (Python server reads this path)
-    const response = await axios.get("http://127.0.0.1:8001/ocr", {
+    const response = await axios.get(process.env.OCR_SERVICE_URL, {
       params: { image_path: filePath },
     });
 
