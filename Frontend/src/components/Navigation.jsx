@@ -31,7 +31,7 @@
 // export default Navigation;
 
 import React from "react";
-import { Home, CreditCard, Brain, Wallet } from "lucide-react";
+import { Home, CreditCard, Brain, Wallet, FileUp } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const Navigation = () => {
@@ -57,6 +57,14 @@ const Navigation = () => {
       >
         <CreditCard size={24} />
         <span>Transactions</span>
+      </button>
+
+            <button
+        className={`nav-button ${currentPage === "/upload-bill" ? "active" : ""}`}
+        onClick={() => navigate("/upload-bill")}
+      >
+        <FileUp size={24} />
+        <span>Upload Bill</span>
       </button>
 
       <button

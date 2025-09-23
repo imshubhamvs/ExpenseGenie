@@ -1,0 +1,19 @@
+Create virtual environment: python -m venv ocr-venv
+
+Activate the virtual environment:
+
+Windows: ocr-venv\Scripts\activate
+
+macOS/Linux: source ocr-venv/bin/activate
+
+Create requirements.txt (paste dependencies into requirements.txt).
+
+Install dependencies: pip install -r requirements.txt
+
+Create main.py (paste the FastAPI OCR code).
+
+Run FastAPI server: uvicorn main:app --host 127.0.0.1 --port 8001 --reload
+
+Test API: Send the image path to http://127.0.0.1:8001/ocr
+
+Stop the server with CTRL + C.

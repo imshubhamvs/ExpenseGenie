@@ -87,3 +87,58 @@ export const removeTransaction = async (req, res) => {
   }
 };
 
+
+
+//bulk insert
+export const addMultipleTransactions = async (req, res) => {
+  try {
+    const { transactions } = req.body; 
+    // transactions = [ { type, counterparty, amount, category, description, transaction_date }, ... ]
+
+    if (!transactions || transactions.length === 0) {
+      return res.status(400).json({ message: "No transactions provided" });
+    }
+
+    const insertedIds = [];
+
+    for (let t of transactions) {
+      // 1. Ensure category exists
+      const [existing] = await pool.query(
+        "SELECT category_id FROM categories WHERE user_id = ? AND name = ? LIMIT 1",
+        [req.user.id, t.category]
+      );
+
+      let categoryId;
+      if (existing.length > 0) {
+        categoryId = existing[0].category_id;
+      } else {
+        const [insertCat] = await pool.query(
+          "INSERT INTO categories (user_id, name) VALUES (?, ?)",
+          [req.user.id, t.category]
+        );
+        categoryId = insertCat.insertId;
+      }
+
+      // 2. Insert transaction
+      const [rows] = await pool.query(
+        "INSERT INTO transactions (user_id, category_id, type, amount, description, counterparty, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [
+          req.user.id,
+          categoryId,
+          t.type,
+          t.amount,
+          t.description,
+          t.counterparty || null,
+          t.transaction_date,
+        ]
+      );
+
+      insertedIds.push(rows.insertId);
+    }
+
+    res.status(201).json({ message: "Transactions added", insertedIds });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};

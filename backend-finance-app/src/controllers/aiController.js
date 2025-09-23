@@ -8,7 +8,7 @@ export const suggestWithAi = async(req,res) =>
 {
   try{
     const { description } = req.body;
-    console.log("Description:", description);
+    // console.log("Description:", description);
     if(!description || description.trim().length === 0)
     {
       return res.status(400).json({ message: "Description is required for suggestions" });
@@ -277,3 +277,5 @@ Respond ONLY in JSON in this structure:
     res.status(500).json({ error: "Server error" });
   }
 }
+
+

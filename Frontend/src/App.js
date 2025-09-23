@@ -841,6 +841,7 @@ import { AuthContext } from "./contexts/AuthProvider";
 import PrivateRoute from "./components/PrivateRoute";
 import BudgetPlannerPage from "./pages/BudgetPlanPage";
 import BudgetForm from "./pages/BudgetPlannerFormPage";
+import UploadBill from "./pages/uploadBill";
 function App() {
   // const [isAuthenticated, setIsAuthenticated] = useState(false);
    const { isAuthenticated } = useContext(AuthContext);
@@ -863,6 +864,7 @@ function App() {
           <>
             <Route path="/home" element={<PrivateRoute><HomePage /></PrivateRoute>} />
             <Route path="/transactions" element={<PrivateRoute><TransactionsPage /></PrivateRoute>} />
+            <Route path="/upload-bill" element={<PrivateRoute><UploadBill /></PrivateRoute>} />
             <Route path="/budget" element={<PrivateRoute><BudgetPlannerPage /></PrivateRoute>} />
             <Route path="/budgetform" element={<PrivateRoute><BudgetForm/></PrivateRoute>} />
             <Route path="/ask-ai" element={<PrivateRoute> <AiPage /> </PrivateRoute>} />

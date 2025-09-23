@@ -9,7 +9,7 @@ export const createTransaction = async (
   counterparty,
   date
 ) => {
-  console.log(counterparty);
+  // console.log(counterparty);
   const [rows] = await pool.query(
     "INSERT INTO transactions (user_id, category_id, type ,amount, description, counterparty, transaction_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
     [userId, categoryId,type ,amount, description, counterparty, date]

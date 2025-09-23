@@ -1,79 +1,61 @@
-// import express from "express";
-// import multer from "multer";
-import Tesseract from "tesseract.js";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// const router = expres
-// s.Router();
-
-// Storage config for uploads
-// const upload = multer({ dest: "uploads/" });
-
-// Upload bill & extract expenses
-export const extractText = async (req, res) => {
+import Groq from "groq-sdk";
+const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
+export const parseBillOCR = async (ocrText) => {
   try {
-    // if (!req.file) {
-    //   return res.status(400).json({ error: "No file uploaded" });
-    // }
-    // console.log("__dirname:", __dirname);
-    const filePath = `${__dirname}/bill2.jpg`; 
+    const prompt = `
+    You are an assistant for a finance tracking app.
 
-    // 1. Run OCR
-    const { data: { text } } = await Tesseract.recognize(filePath, "eng");
-    // res.json({ text });
-    // 2. Parse text into items (basic example: lines ending with a number)
-    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
-    res.json({ lines });
-    // const expenses = [];
-    // const categoryMap = {
-    //   "milk": "Groceries",
-    //   "bread": "Groceries",
-    //   "butter": "Groceries",
-    //   "recharge": "Recharge",
-    //   "netflix": "Subscriptions",
-    // };
+    I will give you OCR extracted bill text. 
+    Your task is to parse this unstructured text and return a structured JSON object.
 
-    // for (let line of lines) {
-    //   const match = line.match(/(.+?)\s+(\d+(\.\d+)?)/); // item name + amount
-    //   if (match) {
-    //     const item = match[1].trim();
-    //     const amount = parseFloat(match[2]);
-    //     const lowerItem = item.toLowerCase();
+    OCR TEXT:
+    """
+    ${ocrText}
+    """
 
-    //     // Simple keyword → category mapping
-    //     let category = "Others";
-    //     for (const [keyword, cat] of Object.entries(categoryMap)) {
-    //       if (lowerItem.includes(keyword)) {
-    //         category = cat;
-    //         break;
-    //       }
-    //     }
+    Your output must be in JSON format:
+    {
+      "store": "Store name or 'Unknown'",
+      "date": "YYYY-MM-DD if available, else null",
+      "bill_no": "Bill number if available, else null",
+      "items": [
+        {
+          "name": "Item name",
+          "quantity": number,
+          "unit_price": number,
+          "total_price": number
+        }
+      ],
+      "total": number
+    }
 
-    //     expenses.push({
-    //       item,
-    //       amount,
-    //       category
-    //     });
-    //   }
-    // }
+    Rules:
+    - Infer numbers where possible.
+    - If something is missing, put null.
+    - Do NOT return extra commentary.
+    - Always valid JSON only.
+    `;
 
-    // // 3. Respond with parsed data
-    // res.json({
-    //   bill_id: Date.now(), // temporary id
-    //   expenses
-    // });
+    const completion = await client.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.1,
+      max_tokens: 1024,
+    });
 
-    // // Cleanup uploaded file
-    // fs.unlinkSync(filePath);
+    let resultText = completion.choices[0]?.message?.content || "";
+    resultText = resultText.replace(/```json|```/g, "").trim();
 
+    let finalJson;
+    try {
+      finalJson = JSON.parse(resultText);
+    } catch (e) {
+      return { error: "OCR parse failed", raw: resultText };
+    }
+
+    return finalJson;
   } catch (err) {
-    console.error("OCR Error:", err);
-    res.status(500).json({ error: "Failed to process bill" });
+    console.error("❌ parseBillOCR Error:", err);
+    return { error: "AI OCR parse failed" };
   }
 };
-
-// export default router;
